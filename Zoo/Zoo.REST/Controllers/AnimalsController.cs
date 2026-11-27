@@ -15,26 +15,33 @@ namespace Zoo.REST.Controllers;
 public class AnimalsController : ControllerBase
 {
     private readonly ICrudServiceAsync<AnimalModel> _animalService;
+    private readonly ICrudServiceAsync<EnclosureModel> _enclosureService;
     private readonly ILogger<AnimalsController> _logger;
 
-    public AnimalsController(ICrudServiceAsync<AnimalModel> animalService, ILogger<AnimalsController> logger)
+    public AnimalsController(
+        ICrudServiceAsync<AnimalModel> animalService,
+        ICrudServiceAsync<EnclosureModel> enclosureService,
+        ILogger<AnimalsController> logger)
     {
         _animalService = animalService;
+        _enclosureService = enclosureService;
         _logger = logger;
     }
 
     /// <summary>
-    /// Gets all animals with optional pagination.
+    /// Gets all animals with optional pagination and related enclosures.
     /// </summary>
     /// <param name="page">Page number (default: 1)</param>
     /// <param name="amount">Items per page (default: 10)</param>
     /// <returns>List of animals - 200 OK</returns>
     [HttpGet]
+    [ProducesResponseType(typeof(IEnumerable<AnimalDetailApiModel>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<AnimalDetailApiModel>>> GetAllAnimals([FromQuery] int page = 1, [FromQuery] int amount = 10)
     {
         _logger.LogInformation($"Getting animals page: {page}, amount: {amount}");
 
-        var animals = await _animalService.ReadAllAsync(page, amount);
+        // Load animals with related Enclosure at database level
+        var animals = await _animalService.ReadAllAsync(page, amount, a => a.Enclosure);
         var result = animals.Select(a => new AnimalDetailApiModel
         {
             Id = a.Id,
@@ -49,16 +56,19 @@ public class AnimalsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a specific animal by ID.
+    /// Gets a specific animal by ID including related enclosure.
     /// </summary>
     /// <param name="id">Animal ID</param>
     /// <returns>Animal details - 200 OK or 404 Not Found</returns>
     [HttpGet("{id}")]
+    [ProducesResponseType(typeof(AnimalDetailApiModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<AnimalDetailApiModel>> GetAnimalById(Guid id)
     {
         _logger.LogInformation($"Getting animal with ID: {id}");
 
-        var animal = await _animalService.ReadAsync(id);
+        // Load animal with related Enclosure
+        var animal = await _animalService.ReadAsync(id, a => a.Enclosure);
         if (animal == null)
         {
             _logger.LogWarning($"Animal not found with ID: {id}");
@@ -80,10 +90,13 @@ public class AnimalsController : ControllerBase
 
     /// <summary>
     /// Creates a new animal.
+    /// Validates that the enclosure (if provided) exists before creating the animal.
     /// </summary>
     /// <param name="model">Animal data</param>
     /// <returns>Created animal with ID - 201 Created or 400 Bad Request</returns>
     [HttpPost]
+    [ProducesResponseType(typeof(AnimalDetailApiModel), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<AnimalDetailApiModel>> CreateAnimal([FromBody] AnimalApiModel model)
     {
         _logger.LogInformation($"Creating new animal: {model.Name}");
@@ -96,6 +109,17 @@ public class AnimalsController : ControllerBase
         if (model.Age < 0)
         {
             return BadRequest(new { message = "Age cannot be negative" });
+        }
+
+        // Validate that the enclosure exists if provided
+        if (model.EnclosureId.HasValue && model.EnclosureId != Guid.Empty)
+        {
+            var enclosure = await _enclosureService.ReadAsync(model.EnclosureId.Value);
+            if (enclosure == null)
+            {
+                _logger.LogWarning($"Enclosure not found with ID: {model.EnclosureId}");
+                return BadRequest(new { message = $"Enclosure with ID {model.EnclosureId} not found" });
+            }
         }
 
         var animal = new AnimalModel
@@ -120,7 +144,8 @@ public class AnimalsController : ControllerBase
             Name = animal.Name,
             Species = animal.Species,
             Age = animal.Age,
-            EnclosureId = animal.EnclosureId
+            EnclosureId = animal.EnclosureId,
+            EnclosureName = null
         };
 
         return CreatedAtAction(nameof(GetAnimalById), new { id = animal.Id }, result);
@@ -128,11 +153,15 @@ public class AnimalsController : ControllerBase
 
     /// <summary>
     /// Updates an existing animal.
+    /// Validates that the new enclosure (if provided) exists before updating.
     /// </summary>
     /// <param name="id">Animal ID</param>
     /// <param name="model">Updated animal data</param>
     /// <returns>204 No Content, 404 Not Found, or 400 Bad Request</returns>
     [HttpPut("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> UpdateAnimal(Guid id, [FromBody] AnimalApiModel model)
     {
         _logger.LogInformation($"Updating animal with ID: {id}");
@@ -152,6 +181,17 @@ public class AnimalsController : ControllerBase
         if (model.Age < 0)
         {
             return BadRequest(new { message = "Age cannot be negative" });
+        }
+
+        // Validate that the new enclosure exists if provided
+        if (model.EnclosureId.HasValue && model.EnclosureId != Guid.Empty)
+        {
+            var enclosure = await _enclosureService.ReadAsync(model.EnclosureId.Value);
+            if (enclosure == null)
+            {
+                _logger.LogWarning($"Enclosure not found with ID: {model.EnclosureId}");
+                return BadRequest(new { message = $"Enclosure with ID {model.EnclosureId} not found" });
+            }
         }
 
         animal.Name = model.Name;
@@ -175,6 +215,8 @@ public class AnimalsController : ControllerBase
     /// <param name="id">Animal ID</param>
     /// <returns>204 No Content or 404 Not Found</returns>
     [HttpDelete("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteAnimal(Guid id)
     {
         _logger.LogInformation($"Deleting animal with ID: {id}");

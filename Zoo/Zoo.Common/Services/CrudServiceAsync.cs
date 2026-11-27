@@ -25,23 +25,30 @@ public class CrudServiceAsync<T> : ICrudServiceAsync<T>
         return true;
     }
 
+    /// <summary>
+    /// Reads a single entity by ID without loading related entities.
+    /// </summary>
     public async Task<T?> ReadAsync(Guid id)
         => await _repository.GetByIdAsync(id);
+
+    /// <summary>
+    /// Reads a single entity by ID with related entities included.
+    /// </summary>
+    public async Task<T?> ReadAsync(Guid id, params Expression<Func<T, object>>[] includes)
+        => await _repository.GetByIdAsync(id, includes);
 
     public async Task<IEnumerable<T>> ReadAllAsync()
         => await _repository.GetAllAsync();
 
-    // ← ОСЬ ЦЕЙ МЕТОД БУВ ВІДСУТНІЙ
     public async Task<IEnumerable<T>> ReadAllAsync(params Expression<Func<T, object>>[] includes)
         => await _repository.GetAllAsync(includes);
 
-    public async Task<IEnumerable<T>> ReadAllAsync(int page, int amount)
-    {
-        var all = (await _repository.GetAllAsync()).ToList();
-        if (page < 1) page = 1;
-        if (amount < 1) amount = 10;
-        return all.Skip((page - 1) * amount).Take(amount).ToList();
-    }
+    /// <summary>
+    /// Reads a page of entities with pagination.
+    /// Uses database-level pagination for better performance.
+    /// </summary>
+    public async Task<IEnumerable<T>> ReadAllAsync(int page, int amount, params Expression<Func<T, object>>[] includes)
+        => await _repository.GetPageAsync(page, amount, includes);
 
     public async Task<bool> UpdateAsync(T element)
     {

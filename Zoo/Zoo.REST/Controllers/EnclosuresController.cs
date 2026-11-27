@@ -24,17 +24,19 @@ public class EnclosuresController : ControllerBase
     }
 
     /// <summary>
-    /// Gets all enclosures with optional pagination.
+    /// Gets all enclosures with optional pagination and related animals.
     /// </summary>
     /// <param name="page">Page number (default: 1)</param>
     /// <param name="amount">Items per page (default: 10)</param>
     /// <returns>List of enclosures - 200 OK</returns>
     [HttpGet]
+    [ProducesResponseType(typeof(IEnumerable<EnclosureDetailApiModel>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<EnclosureDetailApiModel>>> GetAllEnclosures([FromQuery] int page = 1, [FromQuery] int amount = 10)
     {
         _logger.LogInformation($"Getting enclosures page: {page}, amount: {amount}");
 
-        var enclosures = await _enclosureService.ReadAllAsync(page, amount);
+        // Load enclosures with related Animals at database level
+        var enclosures = await _enclosureService.ReadAllAsync(page, amount, e => e.Animals);
         var result = enclosures.Select(e => new EnclosureDetailApiModel
         {
             Id = e.Id,
@@ -49,16 +51,19 @@ public class EnclosuresController : ControllerBase
     }
 
     /// <summary>
-    /// Gets a specific enclosure by ID.
+    /// Gets a specific enclosure by ID including related animals.
     /// </summary>
     /// <param name="id">Enclosure ID</param>
     /// <returns>Enclosure details - 200 OK or 404 Not Found</returns>
     [HttpGet("{id}")]
+    [ProducesResponseType(typeof(EnclosureDetailApiModel), StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<ActionResult<EnclosureDetailApiModel>> GetEnclosureById(Guid id)
     {
         _logger.LogInformation($"Getting enclosure with ID: {id}");
 
-        var enclosure = await _enclosureService.ReadAsync(id);
+        // Load enclosure with related Animals
+        var enclosure = await _enclosureService.ReadAsync(id, e => e.Animals);
         if (enclosure == null)
         {
             _logger.LogWarning($"Enclosure not found with ID: {id}");
@@ -84,6 +89,8 @@ public class EnclosuresController : ControllerBase
     /// <param name="model">Enclosure data</param>
     /// <returns>Created enclosure with ID - 201 Created or 400 Bad Request</returns>
     [HttpPost]
+    [ProducesResponseType(typeof(EnclosureDetailApiModel), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<ActionResult<EnclosureDetailApiModel>> CreateEnclosure([FromBody] EnclosureApiModel model)
     {
         _logger.LogInformation($"Creating new enclosure: {model.Name}");
@@ -139,6 +146,9 @@ public class EnclosuresController : ControllerBase
     /// <param name="model">Updated enclosure data</param>
     /// <returns>204 No Content, 404 Not Found, or 400 Bad Request</returns>
     [HttpPut("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> UpdateEnclosure(Guid id, [FromBody] EnclosureApiModel model)
     {
         _logger.LogInformation($"Updating enclosure with ID: {id}");
@@ -185,6 +195,8 @@ public class EnclosuresController : ControllerBase
     /// <param name="id">Enclosure ID</param>
     /// <returns>204 No Content or 404 Not Found</returns>
     [HttpDelete("{id}")]
+    [ProducesResponseType(StatusCodes.Status204NoContent)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> DeleteEnclosure(Guid id)
     {
         _logger.LogInformation($"Deleting enclosure with ID: {id}");
