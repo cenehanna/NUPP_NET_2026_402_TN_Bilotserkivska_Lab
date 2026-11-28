@@ -2,5 +2,6 @@
   <Project Path="Zoo.Common/Zoo.Common.csproj" />
   <Project Path="Zoo.Console/Zoo.Console.csproj" />
   <Project Path="Zoo.Infrastructure/Zoo.Infrastructure.csproj" />
+  <Project Path="Zoo.MVC/Zoo.MVC.csproj" Id="427f5f5b-ffb2-4826-8237-b33660916541" />
   <Project Path="Zoo.REST/Zoo.REST.csproj" />
 </Solution>

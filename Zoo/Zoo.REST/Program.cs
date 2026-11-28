@@ -17,7 +17,7 @@ builder.Services.AddControllers();
 
 // Configure Entity Framework Core with PostgreSQL
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
-    ?? "Host=localhost;Port=5432;Database=ZooDb;Username=postgres;Password=8gyrg8104ife";
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ZooContext>(options =>
     options.UseNpgsql(connectionString));
 

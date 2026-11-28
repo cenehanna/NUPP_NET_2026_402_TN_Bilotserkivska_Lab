@@ -6,18 +6,21 @@ using Zoo.REST.Models;
 namespace Zoo.REST.Controllers;
 
 /// <summary>
-/// REST API controller for managing Zoo animals.
-/// Implements CRUD operations following REST principles with proper HTTP methods and status codes.
+/// REST API контролер для керування сутностями тварин у зоопарку.
+/// Реалізує стандартні CRUD-операції (створення, читання, оновлення, видалення) з використанням відповідних HTTP-методів і статус-кодів.
 /// </summary>
-[ApiController]
-[Route("api/[controller]")]
-[Produces("application/json")]
+[ApiController] // Вмикає автоматичну прив'язку даних запиту та стандартну поведінку REST API
+[Route("api/[controller]")] // Базовий маршрут контролера: api/Animals
+[Produces("application/json")] // Вказує, що відповіді повертаються у форматі JSON
 public class AnimalsController : ControllerBase
 {
     private readonly ICrudServiceAsync<AnimalModel> _animalService;
     private readonly ICrudServiceAsync<EnclosureModel> _enclosureService;
     private readonly ILogger<AnimalsController> _logger;
 
+    /// <summary>
+    /// Конструктор із впровадженням залежностей (Dependency Injection) для сервісів роботи з даними та логера.
+    /// </summary>
     public AnimalsController(
         ICrudServiceAsync<AnimalModel> animalService,
         ICrudServiceAsync<EnclosureModel> enclosureService,
@@ -29,19 +32,21 @@ public class AnimalsController : ControllerBase
     }
 
     /// <summary>
-    /// Gets all animals with optional pagination and related enclosures.
+    /// Отримує список тварин із підтримкою пагінації.
     /// </summary>
-    /// <param name="page">Page number (default: 1)</param>
-    /// <param name="amount">Items per page (default: 10)</param>
-    /// <returns>List of animals - 200 OK</returns>
+    /// <param name="page">Номер сторінки (за замовчуванням 1)</param>
+    /// <param name="amount">Кількість записів на сторінці (за замовчуванням 10)</param>
+    /// <returns>Список тварин з інформацією про їхні вольєри (200 OK)</returns>
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<AnimalDetailApiModel>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<AnimalDetailApiModel>>> GetAllAnimals([FromQuery] int page = 1, [FromQuery] int amount = 10)
     {
         _logger.LogInformation($"Getting animals page: {page}, amount: {amount}");
 
-        // Load animals with related Enclosure at database level
+        // Асинхронне завантаження сторінки тварин разом із пов'язаною сутністю вольєра (Include на рівні БД)
         var animals = await _animalService.ReadAllAsync(page, amount, a => a.Enclosure);
+
+        // Проєкція (мапінг) моделей бази даних у вихідні API-моделі для клієнта
         var result = animals.Select(a => new AnimalDetailApiModel
         {
             Id = a.Id,
@@ -49,17 +54,17 @@ public class AnimalsController : ControllerBase
             Species = a.Species,
             Age = a.Age,
             EnclosureId = a.EnclosureId,
-            EnclosureName = a.Enclosure?.Name
+            EnclosureName = a.Enclosure?.Name // Безпечне отримання назви вольєра (null, якщо тварина без вольєра)
         }).ToList();
 
         return Ok(result);
     }
 
     /// <summary>
-    /// Gets a specific animal by ID including related enclosure.
+    /// Отримує детальну інформацію про конкретну тварину за її унікальним ідентифікатором (GUID).
     /// </summary>
-    /// <param name="id">Animal ID</param>
-    /// <returns>Animal details - 200 OK or 404 Not Found</returns>
+    /// <param name="id">Унікальний ідентифікатор тварини</param>
+    /// <returns>Дані тварини (200 OK) або повідомлення про відсутність запису (404 Not Found)</returns>
     [HttpGet("{id}")]
     [ProducesResponseType(typeof(AnimalDetailApiModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -67,7 +72,7 @@ public class AnimalsController : ControllerBase
     {
         _logger.LogInformation($"Getting animal with ID: {id}");
 
-        // Load animal with related Enclosure
+        // Пошук тварини за ID із підвантаженням пов'язаного вольєра
         var animal = await _animalService.ReadAsync(id, a => a.Enclosure);
         if (animal == null)
         {
@@ -89,11 +94,11 @@ public class AnimalsController : ControllerBase
     }
 
     /// <summary>
-    /// Creates a new animal.
-    /// Validates that the enclosure (if provided) exists before creating the animal.
+    /// Створює новий запис тварини в базі даних.
+    /// Перевіряє коректність вхідних даних та існування вказаного вольєра.
     /// </summary>
-    /// <param name="model">Animal data</param>
-    /// <returns>Created animal with ID - 201 Created or 400 Bad Request</returns>
+    /// <param name="model">Вхідна модель із тіла HTTP-запиту ([FromBody])</param>
+    /// <returns>Створений об'єкт зі згенерованим ID і заголовком Location (201 Created) або помилку валідації (400 Bad Request)</returns>
     [HttpPost]
     [ProducesResponseType(typeof(AnimalDetailApiModel), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
@@ -101,6 +106,7 @@ public class AnimalsController : ControllerBase
     {
         _logger.LogInformation($"Creating new animal: {model.Name}");
 
+        // Валідація обов'язкових текстових полів та віку
         if (string.IsNullOrWhiteSpace(model.Name) || string.IsNullOrWhiteSpace(model.Species))
         {
             return BadRequest(new { message = "Name and Species are required" });
@@ -111,7 +117,7 @@ public class AnimalsController : ControllerBase
             return BadRequest(new { message = "Age cannot be negative" });
         }
 
-        // Validate that the enclosure exists if provided
+        // Перевірка існування вольєра у БД, якщо передано непорожній EnclosureId (захист цілісності зовнішнього ключа)
         if (model.EnclosureId.HasValue && model.EnclosureId != Guid.Empty)
         {
             var enclosure = await _enclosureService.ReadAsync(model.EnclosureId.Value);
@@ -122,6 +128,7 @@ public class AnimalsController : ControllerBase
             }
         }
 
+        // Формування моделі сутності з генерацією нового GUID
         var animal = new AnimalModel
         {
             Id = Guid.NewGuid(),
@@ -148,16 +155,16 @@ public class AnimalsController : ControllerBase
             EnclosureName = null
         };
 
+        // Повертає статус 201 Created, створений об'єкт та заголовок Location із посиланням на метод GetAnimalById
         return CreatedAtAction(nameof(GetAnimalById), new { id = animal.Id }, result);
     }
 
     /// <summary>
-    /// Updates an existing animal.
-    /// Validates that the new enclosure (if provided) exists before updating.
+    /// Повністю оновлює дані існуючої тварини за її ID.
     /// </summary>
-    /// <param name="id">Animal ID</param>
-    /// <param name="model">Updated animal data</param>
-    /// <returns>204 No Content, 404 Not Found, or 400 Bad Request</returns>
+    /// <param name="id">Ідентифікатор тварини з маршруту запиту</param>
+    /// <param name="model">Нові дані тварини</param>
+    /// <returns>204 No Content при успіху, 404 Not Found якщо запис не знайдено, або 400 Bad Request при помилці валідації</returns>
     [HttpPut("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -166,6 +173,7 @@ public class AnimalsController : ControllerBase
     {
         _logger.LogInformation($"Updating animal with ID: {id}");
 
+        // Перевірка, чи існує тварина з вказаним ID
         var animal = await _animalService.ReadAsync(id);
         if (animal == null)
         {
@@ -173,6 +181,7 @@ public class AnimalsController : ControllerBase
             return NotFound(new { message = $"Animal with ID {id} not found" });
         }
 
+        // Валідація оновлених полів
         if (string.IsNullOrWhiteSpace(model.Name) || string.IsNullOrWhiteSpace(model.Species))
         {
             return BadRequest(new { message = "Name and Species are required" });
@@ -183,7 +192,7 @@ public class AnimalsController : ControllerBase
             return BadRequest(new { message = "Age cannot be negative" });
         }
 
-        // Validate that the new enclosure exists if provided
+        // Перевірка існування нового вольєра, якщо він вказаний
         if (model.EnclosureId.HasValue && model.EnclosureId != Guid.Empty)
         {
             var enclosure = await _enclosureService.ReadAsync(model.EnclosureId.Value);
@@ -194,6 +203,7 @@ public class AnimalsController : ControllerBase
             }
         }
 
+        // Оновлення властивостей відстежуваної сутності
         animal.Name = model.Name;
         animal.Species = model.Species;
         animal.Age = model.Age;
@@ -206,14 +216,15 @@ public class AnimalsController : ControllerBase
             return BadRequest(new { message = "Failed to update animal" });
         }
 
+        // Стандартна відповідь для успішного PUT-запиту без тіла відповіді
         return NoContent();
     }
 
     /// <summary>
-    /// Deletes an animal.
+    /// Видаляє тварину з бази даних за її ідентифікатором.
     /// </summary>
-    /// <param name="id">Animal ID</param>
-    /// <returns>204 No Content or 404 Not Found</returns>
+    /// <param name="id">Ідентифікатор тварини для видалення</param>
+    /// <returns>204 No Content при успішному видаленні або 404 Not Found, якщо тварину не знайдено</returns>
     [HttpDelete("{id}")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]

@@ -1,0 +1,49 @@
+@model Zoo.Infrastructure.Models.EnclosureModel
+
+@{
+    ViewData["Title"] = "Редагувати вольєр";
+}
+
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <h1>@ViewData["Title"]</h1>
+            <hr />
+
+            <form asp-action="Edit" method="post">
+                <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+
+                <input type="hidden" asp-for="Id" />
+
+                <div class="mb-3">
+                    <label asp-for="Name" class="form-label">Назва</label>
+                    <input asp-for="Name" class="form-control" maxlength="100" required />
+                    <span asp-validation-for="Name" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Area" class="form-label">Площа (м²)</label>
+                    <input asp-for="Area" type="number" step="0.1" class="form-control" min="0" required />
+                    <span asp-validation-for="Area" class="text-danger"></span>
+                </div>
+
+                <div class="mb-3">
+                    <label asp-for="Capacity" class="form-label">Місткість</label>
+                    <input asp-for="Capacity" type="number" class="form-control" min="1" required />
+                    <span asp-validation-for="Capacity" class="text-danger"></span>
+                </div>
+
+                <div class="mt-4">
+                    <button type="submit" class="btn btn-primary">Зберегти</button>
+                    <a class="btn btn-secondary" asp-action="Index">Повернутися</a>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @{
+        await Html.RenderPartialAsync("_ValidationScriptsPartial");
+    }
+}
