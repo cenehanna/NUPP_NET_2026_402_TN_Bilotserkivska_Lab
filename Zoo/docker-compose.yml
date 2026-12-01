@@ -31,6 +31,10 @@ services:
       - "127.0.0.1:8080:8080"
     volumes:
       - dataprotection_keys:/app/keys
+    deploy:
+      resources:
+        limits:
+          memory: 512M
     restart: unless-stopped
 
 volumes:
