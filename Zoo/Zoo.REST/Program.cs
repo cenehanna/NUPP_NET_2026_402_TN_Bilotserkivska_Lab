@@ -43,6 +43,7 @@ builder.Services.AddSwaggerGen(options =>
 
 // Configure controllers
 builder.Services.AddControllers();
+builder.Services.AddEndpointsApiExplorer();
 
 var dataProtectionKeysPath = builder.Configuration["DataProtection:KeysPath"];
 if (!string.IsNullOrWhiteSpace(dataProtectionKeysPath))
