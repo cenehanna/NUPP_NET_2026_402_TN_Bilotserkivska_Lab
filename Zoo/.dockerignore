@@ -1,0 +1,14 @@
+**/bin
+**/obj
+.git
+**/.git
+.vs
+**/.vs
+.env
+.env.*
+!.env.example
+**/secrets.json
+**/secrets.*.json
+**/*.pfx
+**/*.pem
+**/*.key
