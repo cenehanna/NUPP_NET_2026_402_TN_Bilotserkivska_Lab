@@ -723,7 +723,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // === 1. Регістрація DbContext ===
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") 
-	?? "Host=localhost;Port=5432;Database=ZooDb;Username=postgres;Password=8gyrg8104ife";
+	?? "Host=localhost;Port=5432;Database=ZooDb;Username=postgres;Password=REDACTED";
 builder.Services.AddDbContext<ZooContext>(options =>
 	options.UseNpgsql(connectionString));
 

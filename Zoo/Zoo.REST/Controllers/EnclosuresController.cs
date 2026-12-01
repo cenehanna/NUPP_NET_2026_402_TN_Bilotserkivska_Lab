@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Zoo.Common.Interfaces;
 using Zoo.Infrastructure.Models;
@@ -30,6 +31,7 @@ public class EnclosuresController : ControllerBase
     /// <param name="amount">Items per page (default: 10)</param>
     /// <returns>List of enclosures - 200 OK</returns>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<EnclosureDetailApiModel>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<EnclosureDetailApiModel>>> GetAllEnclosures([FromQuery] int page = 1, [FromQuery] int amount = 10)
     {
@@ -56,8 +58,11 @@ public class EnclosuresController : ControllerBase
     /// <param name="id">Enclosure ID</param>
     /// <returns>Enclosure details - 200 OK or 404 Not Found</returns>
     [HttpGet("{id}")]
+    [Authorize(Roles = "Visitor,Zookeeper,Admin")]
     [ProducesResponseType(typeof(EnclosureDetailApiModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<EnclosureDetailApiModel>> GetEnclosureById(Guid id)
     {
         _logger.LogInformation($"Getting enclosure with ID: {id}");
@@ -89,8 +94,11 @@ public class EnclosuresController : ControllerBase
     /// <param name="model">Enclosure data</param>
     /// <returns>Created enclosure with ID - 201 Created or 400 Bad Request</returns>
     [HttpPost]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(typeof(EnclosureDetailApiModel), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<EnclosureDetailApiModel>> CreateEnclosure([FromBody] EnclosureApiModel model)
     {
         _logger.LogInformation($"Creating new enclosure: {model.Name}");
@@ -146,9 +154,12 @@ public class EnclosuresController : ControllerBase
     /// <param name="model">Updated enclosure data</param>
     /// <returns>204 No Content, 404 Not Found, or 400 Bad Request</returns>
     [HttpPut("{id}")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> UpdateEnclosure(Guid id, [FromBody] EnclosureApiModel model)
     {
         _logger.LogInformation($"Updating enclosure with ID: {id}");
@@ -195,8 +206,11 @@ public class EnclosuresController : ControllerBase
     /// <param name="id">Enclosure ID</param>
     /// <returns>204 No Content or 404 Not Found</returns>
     [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> DeleteEnclosure(Guid id)
     {
         _logger.LogInformation($"Deleting enclosure with ID: {id}");

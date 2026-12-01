@@ -1,9 +1,10 @@
+using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using Zoo.Infrastructure.Models;
 
 namespace Zoo.Infrastructure;
 
-public class ZooContext : DbContext
+public class ZooContext : IdentityDbContext<ApplicationUser>
 {
     public ZooContext() { }
 
@@ -22,8 +23,9 @@ public class ZooContext : DbContext
     {
         if (!optionsBuilder.IsConfigured)
         {
-            string connectionString = "Host=localhost;Port=5432;Database=ZooDb;Username=postgres;Password=8gyrg8104ife";
-            optionsBuilder.UseNpgsql(connectionString);
+            // Рядок підключення повинен бути встановлений через конфігурацію
+            // або передано через DbContextOptions у конструкторі.
+            // НЕ встановлюємо його з коду для запобігання витоку чутливих даних.
         }
     }
 

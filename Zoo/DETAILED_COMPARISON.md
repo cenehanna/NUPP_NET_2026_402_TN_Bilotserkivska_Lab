@@ -369,7 +369,7 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<ZooContext
   },
   "AllowedHosts": "*",
   "ConnectionStrings": {
-	"DefaultConnection": "Host=localhost;Port=5432;Database=ZooDb;Username=postgres;Password=..."
+	"DefaultConnection": "Host=localhost;Port=5432;Database=ZooDb;Username=postgres;Password=REDACTED"
   }
 }
 ```

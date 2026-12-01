@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Zoo.Common.Interfaces;
 using Zoo.Infrastructure.Models;
@@ -38,6 +39,7 @@ public class AnimalsController : ControllerBase
     /// <param name="amount">Кількість записів на сторінці (за замовчуванням 10)</param>
     /// <returns>Список тварин з інформацією про їхні вольєри (200 OK)</returns>
     [HttpGet]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(IEnumerable<AnimalDetailApiModel>), StatusCodes.Status200OK)]
     public async Task<ActionResult<IEnumerable<AnimalDetailApiModel>>> GetAllAnimals([FromQuery] int page = 1, [FromQuery] int amount = 10)
     {
@@ -66,8 +68,11 @@ public class AnimalsController : ControllerBase
     /// <param name="id">Унікальний ідентифікатор тварини</param>
     /// <returns>Дані тварини (200 OK) або повідомлення про відсутність запису (404 Not Found)</returns>
     [HttpGet("{id}")]
+    [Authorize(Roles = "Visitor,Zookeeper,Admin")]
     [ProducesResponseType(typeof(AnimalDetailApiModel), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<AnimalDetailApiModel>> GetAnimalById(Guid id)
     {
         _logger.LogInformation($"Getting animal with ID: {id}");
@@ -100,8 +105,11 @@ public class AnimalsController : ControllerBase
     /// <param name="model">Вхідна модель із тіла HTTP-запиту ([FromBody])</param>
     /// <returns>Створений об'єкт зі згенерованим ID і заголовком Location (201 Created) або помилку валідації (400 Bad Request)</returns>
     [HttpPost]
+    [Authorize(Roles = "Zookeeper,Admin")]
     [ProducesResponseType(typeof(AnimalDetailApiModel), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<ActionResult<AnimalDetailApiModel>> CreateAnimal([FromBody] AnimalApiModel model)
     {
         _logger.LogInformation($"Creating new animal: {model.Name}");
@@ -166,9 +174,12 @@ public class AnimalsController : ControllerBase
     /// <param name="model">Нові дані тварини</param>
     /// <returns>204 No Content при успіху, 404 Not Found якщо запис не знайдено, або 400 Bad Request при помилці валідації</returns>
     [HttpPut("{id}")]
+    [Authorize(Roles = "Zookeeper,Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> UpdateAnimal(Guid id, [FromBody] AnimalApiModel model)
     {
         _logger.LogInformation($"Updating animal with ID: {id}");
@@ -226,8 +237,11 @@ public class AnimalsController : ControllerBase
     /// <param name="id">Ідентифікатор тварини для видалення</param>
     /// <returns>204 No Content при успішному видаленні або 404 Not Found, якщо тварину не знайдено</returns>
     [HttpDelete("{id}")]
+    [Authorize(Roles = "Admin")]
     [ProducesResponseType(StatusCodes.Status204NoContent)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
+    [ProducesResponseType(StatusCodes.Status401Unauthorized)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
     public async Task<IActionResult> DeleteAnimal(Guid id)
     {
         _logger.LogInformation($"Deleting animal with ID: {id}");

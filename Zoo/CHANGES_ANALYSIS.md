@@ -95,7 +95,7 @@ Zoo/Zoo.REST/Program.cs
   "Logging": { "LogLevel": { "Default": "Information" } },
   "AllowedHosts": "*",
   "ConnectionStrings": {
-	"DefaultConnection": "Host=localhost;Port=5432;Database=ZooDb;User=postgres;Password=..."
+	"DefaultConnection": "Host=localhost;Port=5432;Database=ZooDb;User=postgres;Password=REDACTED"
   }
 }
 ```
@@ -175,7 +175,7 @@ Zoo/Zoo.REST/Program.cs
 
 ---
 
-## 📈 ЗМІНИ ПО ШАРАМ АРХІТЕКТУРИ
+## 📈 ЗМІНИ ПО ШАРАМ АРХІТЕКТУРи
 
 ### **Presentation Layer (Нов)**
 ```
