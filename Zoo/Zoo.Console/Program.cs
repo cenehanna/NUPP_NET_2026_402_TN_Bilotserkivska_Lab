@@ -16,7 +16,9 @@ Console.WriteLine("==============================================");
 Console.WriteLine("    ДЕМОНСТРАЦІЯ АСИНХРОННОГО CRUD ДЛЯ ЗООПАРКУ");
 Console.WriteLine("==============================================");
 
-string connectionString = "Host=localhost;Port=5432;Database=ZooDb;Username=postgres;Password=8gyrg8104ife";
+string connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+    ?? Environment.GetEnvironmentVariable("ZOODB_CONNECTION_STRING")
+    ?? throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection before running Zoo.Console.");
 
 var options = new DbContextOptionsBuilder<ZooContext>()
     .UseNpgsql(connectionString)

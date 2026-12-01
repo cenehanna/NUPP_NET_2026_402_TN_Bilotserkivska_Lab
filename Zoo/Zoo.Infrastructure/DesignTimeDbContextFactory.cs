@@ -8,8 +8,13 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<ZooContext
     public ZooContext CreateDbContext(string[] args)
     {
         var optionsBuilder = new DbContextOptionsBuilder<ZooContext>();
-        var connectionString = "Host=localhost;Port=5432;Database=ZooDb;Username=postgres;Password=8gyrg8104ife";
+
+        var connectionString = Environment.GetEnvironmentVariable("ConnectionStrings__DefaultConnection")
+            ?? Environment.GetEnvironmentVariable("ZOODB_CONNECTION_STRING")
+            ?? throw new InvalidOperationException("Set ConnectionStrings__DefaultConnection before running EF Core tools.");
+
         optionsBuilder.UseNpgsql(connectionString);
         return new ZooContext(optionsBuilder.Options);
     }
 }
+
